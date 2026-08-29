@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة التحكم - الهنا ماركت</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary-color: #2e7d32;
+            --danger-color: #d32f2f;
+            --bg-color: #f4f6f8;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, sans-serif; }
+
+        body { background: var(--bg-color); padding: 20px; }
+
+        .container { max-width: 800px; margin: 0 auto; background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+
+        .header-panel { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 2px solid #eee; padding-bottom: 10px; }
+
+        .login-box { text-align: center; padding: 40px 20px; }
+        .login-box input { padding: 10px; font-size: 16px; width: 250px; border: 1px solid #ccc; border-radius: 5px; margin-bottom: 10px; }
+        .login-box button { padding: 10px 20px; background: var(--primary-color); color: white; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; }
+
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; font-weight: bold; }
+        .form-group input, .form-group select { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 5px; }
+
+        .btn { padding: 10px 15px; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; color: white; }
+        .btn-add { background: var(--primary-color); width: 100%; }
+        .btn-delete { background: var(--danger-color); padding: 5px 10px; }
+        .btn-back { background: #555; text-decoration: none; display: inline-block; }
+
+        .products-table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        .products-table th, .products-table td { padding: 12px; border: 1px solid #ddd; text-align: center; }
+        .products-table th { background: var(--primary-color); color: white; }
+        .products-table img { width: 50px; height: 50px; object-fit: cover; border-radius: 5px; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        
+        <!-- شاشة تسجيل الدخول -->
+        <div id="loginSection" class="login-box">
+            <h2>لوحة إشراف المالك</h2>
+            <p style="margin: 10px 0; color: #666;">أدخل كلمة السر للوصول للوحة التحكم:</p>
+            <input type="password" id="passInput" placeholder="كلمة السر">
+            <br>
+            <button onclick="checkPassword()">دخول</button>
+            <br><br>
+            <a href="index.html" style="color: #666; text-decoration: none;">الرجوع للمتجر</a>
+        </div>
+
+        <!-- لوحة الإدارة (تظهر فقط بعد كتابة كلمة السر صح) -->
+        <div id="adminPanel" style="display: none;">
+            <div class="header-panel">
+                <h2>إدارة المنتجات والأسعار</h2>
+                <a href="index.html" class="btn btn-back"><i class="fa-solid fa-store"></i> العودة للمتجر</a>
+            </div>
+
+            <!-- نموذج إضافة منتج جديد -->
+            <div style="background: #f9f9f9; padding: 15px; border-radius: 8px; margin-bottom: 25px;">
+                <h3>إضافة منتج جديد</h3>
+                <br>
+                <div class="form-group">
+                    <label>اسم المنتج:</label>
+                    <input type="text" id="pName" placeholder="مثال: شيبس عائلي">
+                </div>
+                <div class="form-group">
+                    <label>السعر (جنيه):</label>
+                    <input type="number" id="pPrice" placeholder="مثال: 15">
+                </div>
+                <div class="form-group">
+                    <label>القسم:</label>
+                    <select id="pCat">
+                        <option value="مجمدات">مجمدات</option>
+                        <option value="شيبس">شيبس</option>
+                        <option value="ألبان">ألبان</option>
+                        <option value="معلبات">معلبات</option>
+                        <option value="حلويات">حلويات</option>
+                        <option value="مشروبات">مشروبات</option>
+                        <option value="منتجات أخرى">منتجات أخرى</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>صورة المنتج:</label>
+                    <input type="file" id="pImg" accept="image/*">
+                </div>
+                <button class="btn btn-add" onclick="addProduct()">حفظ وإضافة المنتج</button>
+            </div>
+
+            <!-- قائمة المنتجات الحالية لعديلها أو حذفها -->
+            <h3>المنتجات الحالية المعروضة</h3>
+            <table class="products-table">
+                <thead>
+                    <tr>
+                        <th>الصورة</th>
+                        <th>الاسم</th>
+                        <th>السعر</th>
+                        <th>القسم</th>
+                        <th>تحكم</th>
+                    </tr>
+                </thead>
+                <tbody id="adminProductsList"></tbody>
+            </table>
+        </div>
+
+    </div>
+
+    <script>
+        const SECRET_PASS = "alhanamarket";
+        let products = JSON.parse(localStorage.getItem('alhana_products')) || [];
+
+        function checkPassword() {
+            const entered = document.getElementById('passInput').value;
+            if (entered === SECRET_PASS) {
+                document.getElementById('loginSection').style.display = 'none';
+                document.getElementById('adminPanel').style.display = 'block';
+                renderAdminProducts();
+            } else {
+                alert('كلمة السر غير صحيحة!');
+            }
+        }
+
+        function renderAdminProducts() {
+            const tbody = document.getElementById('adminProductsList');
+            tbody.innerHTML = '';
+
+            if (products.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5">لا توجد منتجات حالياً.</td></tr>';
+                return;
+            }
+
+            products.forEach((p, index) => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td><img src="${p.img}"></td>
+                        <td>${p.name}</td>
+                        <td>${p.price} جنيه</td>
+                        <td>${p.category}</td>
+                        <td>
+                            <button class="btn btn-delete" onclick="deleteProduct(${p.id})"><i class="fa-solid fa-trash"></i> حذف</button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        function addProduct() {
+            const name = document.getElementById('pName').value;
+            const price = document.getElementById('pPrice').value;
+            const category = document.getElementById('pCat').value;
+            const imgInput = document.getElementById('pImg');
+
+            if (!name || !price || !imgInput.files[0]) {
+                alert('برجاء إدخال كافة البيانات واختيار صورة للمنتج');
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                const newProd = {
+                    id: Date.now(),
+                    name: name,
+                    price: price,
+                    category: category,
+                    img: e.target.result
+                };
+                products.push(newProd);
+                localStorage.setItem('alhana_products', JSON.stringify(products));
+                renderAdminProducts();
+                alert('تمت إضافة المنتج بنجاح!');
+
+                document.getElementById('pName').value = '';
+                document.getElementById('pPrice').value = '';
+                document.getElementById('pImg').value = '';
+            };
+            reader.readAsDataURL(imgInput.files[0]);
+        }
+
+        function deleteProduct(id) {
+            if (confirm("هل أنت تأكد من إزالة هذا المنتج؟")) {
+                products = products.filter(p => p.id !== id);
+                localStorage.setItem('alhana_products', JSON.stringify(products));
+                renderAdminProducts();
+            }
+        }
+    </script>
+</body>
+</html>
